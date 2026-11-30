@@ -52,7 +52,7 @@ NapCat 的配置目录下有 `config/onebot11.json`（不同版本可能是 `one
 
 三个字段错了就连不上：
 
-- `messagePostFormat` 必须是 `array`。填 `string` 的话本插件拿不到文字内容。
+- `messagePostFormat` 推荐 `array`；填 `string` 也能认（插件会剥掉 CQ 码再取文字），但 `array` 最稳。
 - `token` 两边必须一样。留空表示不校验，但本机也别留空。
 - `host` 写 `127.0.0.1`，别写 `0.0.0.0`。
 

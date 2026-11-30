@@ -293,7 +293,8 @@ export function apply(ctx: HostContext): void {
     if (!state.online) return 'NapCat 连着，但账号没登录：' + (state.error || '要在 NapCat 重新扫码');
     const since = state.since ? '，已连 ' + Math.max(1, Math.round((Date.now() - state.since) / 60000)) + ' 分钟' : '';
     const last = state.lastEvent ? '，最近一次收到消息 ' + Math.max(0, Math.round((Date.now() - state.lastEvent) / 60000)) + ' 分钟前' : '';
-    return '在线：' + (state.nick || '未知') + '（' + state.selfId + '）' + since + last + (state.mode ? '，接法 ' + state.mode : '');
+    return '在线：' + (state.nick || '未知') + '（' + state.selfId + '）' + since + last
+      + (state.mode ? '，接法 ' + state.mode : '') + (singSeen ? '' : '、唱歌插件没找到');
   }
 
   const SING_REPO = 'https://github.com/xiaomanla2026/dsh-xiaoman-sing';
@@ -426,14 +427,21 @@ export function apply(ctx: HostContext): void {
       }
       if (parts.length >= 2 && parts.length <= cfg.maxParts) {
         await say(ev, '这首 ' + fmt(durationSec) + '，切成 ' + parts.length + ' 段语音发你');
+        let sent = 0;
         for (let i = 0; i < parts.length; i++) {
           try {
-            await sendRecord(ev, parts[i], i === 0);
+            await sendRecord(ev, parts[i], sent === 0);
+            sent++;
           } catch (err) {
             log('第 ' + (i + 1) + ' 段发不出去：' + (err as Error).message);
             break;
           }
           await sleep(700);
+        }
+        if (sent < parts.length) {
+          // 语音发到一半断了（风控/超长/临时错）：别再试，直接发整首文件兜底
+          await say(ev, '第 ' + (sent + 1) + ' 段没发出去，直接发整首文件');
+          await sendFile(ev, file, title).catch(() => { /* 文件也发不出去就算了 */ });
         }
         try { rmSync(dir, { recursive: true, force: true }); } catch { /* 清不掉也没事 */ }
         return;
@@ -460,14 +468,21 @@ export function apply(ctx: HostContext): void {
     id: string,
     timeoutMs: number,
     onTick?: (job: Job) => void,
+    onLost?: () => void,
   ): Promise<Job | null> {
     const until = Date.now() + timeoutMs;
+    let seen = false;
     while (Date.now() < until) {
       await sleep(5000);
       try {
         const out = await svc.jobs();
         const job = out.jobs.find((j) => String(j.id) === String(id));
-        if (!job) return null;
+        if (!job) {
+          // 见过它、后来没了 = 主插件重启把记录丢了（不是超时）；一次都没见过 = 还没开始，继续等
+          if (seen) onLost?.();
+          return null;
+        }
+        seen = true;
         if (onTick) {
           try { onTick(job); } catch { /* 播报失败不影响学歌 */ }
         }
@@ -510,7 +525,8 @@ export function apply(ctx: HostContext): void {
     const want = flat(q);
     const known = (await svc.songs().catch(() => [] as SongSummary[])).find((s) => {
       const t = flat(s.title);
-      return !!t && !!want && (t === want || t.includes(want) || want.includes(t));
+      // 「雨」不能命中「雨爱」：包含关系只在两边都够长时才认
+      return !!t && !!want && (t === want || (t.length >= 3 && want.includes(t)) || (want.length >= 3 && t.includes(want)));
     });
     if (known) {
       const file = await svc.songFile(String(known.id));
@@ -595,18 +611,24 @@ export function apply(ctx: HostContext): void {
       lastTell = Date.now();
       void say(ev, text).catch(() => { /* 群里发失败就跳过 */ });
     };
+    let lost = false;
     const done = await waitJob(svc, String(job.id), 20 * 60_000, (j: Job) => {
       const pct = Math.round((j.progress ?? 0) * 100);
       const step = j.label || '在忙';
-      const hit = [30, 60, 85].find((n) => pct >= n && !told.has(n));
-      if (hit !== undefined) {
-        told.add(hit);
+      // 一次跨过好几个节点时只报一条，别 15 秒里连刷三条
+      const hits = [30, 60, 85].filter((n) => pct >= n && !told.has(n));
+      if (hits.length) {
+        hits.forEach((n) => told.add(n));
         tell('还在学《' + label + '》：' + step + '（' + pct + '%）');
         return;
       }
       if (Date.now() - lastTell > 3 * 60_000) tell('还在学《' + label + '》：' + step);
-    });
+    }, () => { lost = true; });
     if (!done) {
+      if (lost) {
+        await say(ev, '主插件重启过，这次学歌的记录丢了；歌可能已经学完，去歌库看一眼，或者再点一次');
+        return;
+      }
       lockFail(q);
       await say(ev, '学歌超时了，可能卡在某一步，去看一眼学歌设置');
       return;
@@ -616,7 +638,8 @@ export function apply(ctx: HostContext): void {
       await say(ev, '这首没学成：' + (done.reason ?? '原因不明'));
       return;
     }
-    const file = await svc.songFile(String(done.id));
+    let file: string | null = null;
+    try { file = await svc.songFile(String(done.id)); } catch { file = null; }
     if (!file) {
       await say(ev, '学完了但找不到音频文件');
       return;
@@ -691,7 +714,11 @@ export function apply(ctx: HostContext): void {
         return;
       }
     }
-    if (pick) pending.delete(chat);
+    if (pick) {
+      // 待选没过期：没选数字、也没明确重新点歌，就先把列表留着（别被一句闲聊作废）
+      if (!parseCommand(text, cfg.prefixes) && !naturalSong(text)) return;
+      pending.delete(chat);
+    }
 
     const q = parseCommand(text, cfg.prefixes) ?? naturalSong(text);
     if (!q) {
