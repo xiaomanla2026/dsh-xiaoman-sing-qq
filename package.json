@@ -5,7 +5,6 @@
   "type": "module",
   "license": "MIT",
   "author": "xiaoman",
-  "private": true,
   "exports": {
     ".": "./lib/index.js",
     "./package.json": "./package.json"
@@ -39,5 +38,13 @@
     "@types/node": "24.10.1",
     "esbuild": "0.28.2",
     "typescript": "6.0.3"
+  },
+  "engines": {
+    "dsh": ">=0.2.0"
+  },
+  "homepage": "https://github.com/xiaomanla2026/dsh-xiaoman-sing-qq",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xiaomanla2026/dsh-xiaoman-sing-qq.git"
   }
 }
