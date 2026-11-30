@@ -69,7 +69,7 @@ function similar(query: string, title: string): boolean {
 const flat = (s: string) => s.replace(/\s/g, '').toLowerCase();
 const AUDIO = /\.(flac|wav|mp3|m4a|ogg|aac|ape)$/i;
 
-/** 在本地曲库里找这首歌的音源：文件名像歌名就算，最多往下翻两层专辑文件夹；找不到返回 null */
+/** 在本地曲库里找这首歌的音源：文件名像歌名就算，最多往下翻四层专辑文件夹；找不到返回 null */
 function localAudio(dirs: string[], want: string, depth = 0): string | null {
   const q = flat(want);
   if (!q || !dirs.length) return null;
@@ -90,7 +90,7 @@ function localAudio(dirs: string[], want: string, depth = 0): string | null {
         continue;
       }
       if (isDir) {
-        if (depth < 2) {
+        if (depth < 4) {
           const sub = localAudio([p], want, depth + 1);
           if (sub) found.push(sub);
         }

@@ -567,8 +567,9 @@ export class HostTransport implements Transport {
   }
 
   get detail(): string {
+    if (!this.connected) return '挂在宿主 QQ 插件上（宿主还没登录）';
     const who = this.host?.nick || this.host?.selfId;
-    return '挂在宿主 QQ 插件上' + (who ? '（' + who + '）' : '（宿主还没登录）');
+    return '挂在宿主 QQ 插件上' + (who ? '（' + who + '）' : '（在线）');
   }
 
   on(fn: (ev: Ev) => void): void {
