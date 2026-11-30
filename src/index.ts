@@ -398,9 +398,12 @@ export function apply(ctx: HostContext): void {
     return new Promise<number>((resolve) => {
       let err = '';
       const p = spawn(probe, ['-hide_banner', '-i', file], { windowsHide: true });
+      // 5 秒量不出来就当没量到：probeDuration 是 await 的，挂住会把整条学歌队列卡死
+      const timer = setTimeout(() => { try { p.kill(); } catch { /* 已经退了 */ } resolve(0); }, 5000);
       p.stderr?.on('data', (d) => { err += String(d); if (err.length > 8000) err = err.slice(-8000); });
-      p.on('error', () => resolve(0));
+      p.on('error', () => { clearTimeout(timer); resolve(0); });
       p.on('exit', () => {
+        clearTimeout(timer);
         const m = err.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
         resolve(m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0);
       });
@@ -529,7 +532,7 @@ export function apply(ctx: HostContext): void {
       return !!t && !!want && (t === want || (t.length >= 3 && want.includes(t)) || (want.length >= 3 && t.includes(want)));
     });
     if (known) {
-      const file = await svc.songFile(String(known.id));
+      const file = await svc.songFile(String(known.id)).catch(() => null);
       if (file) {
         await say(ev, '这首我会，直接唱《' + known.title + '》');
         await sendSong(ev, file, String(known.id), Number(known.durationSec ?? 0), known.title);
@@ -737,7 +740,7 @@ export function apply(ctx: HostContext): void {
     mark({ mode: b.kind, detail: b.detail, ws: false, online: false, since: null });
     b.on((ev) => {
       state.lastEvent = Date.now();
-      void onEvent(ev);
+      void onEvent(ev).catch((e) => log('处理消息出错：' + (e as Error).message));
     });
     b.start();
     bot = b;
