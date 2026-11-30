@@ -28,7 +28,7 @@ export const name = 'dsh-xiaoman-sing-qq';
 export const inject = ['connection'];
 
 interface VideoHit { bvid?: string; title?: string; author?: string; duration?: number }
-interface Job { id: string; title: string; state: string; reason?: string; progress?: number }
+interface Job { id: string; title: string; state: string; reason?: string; progress?: number; label?: string }
 interface SongSummary { id: string; title: string; durationSec: number }
 
 interface SingService {
@@ -455,7 +455,12 @@ export function apply(ctx: HostContext): void {
     }
   }
 
-  async function waitJob(svc: SingService, id: string, timeoutMs: number): Promise<Job | null> {
+  async function waitJob(
+    svc: SingService,
+    id: string,
+    timeoutMs: number,
+    onTick?: (job: Job) => void,
+  ): Promise<Job | null> {
     const until = Date.now() + timeoutMs;
     while (Date.now() < until) {
       await sleep(5000);
@@ -463,6 +468,9 @@ export function apply(ctx: HostContext): void {
         const out = await svc.jobs();
         const job = out.jobs.find((j) => String(j.id) === String(id));
         if (!job) return null;
+        if (onTick) {
+          try { onTick(job); } catch { /* 播报失败不影响学歌 */ }
+        }
         if (job.state === 'done' || job.state === 'failed') return job;
       } catch {
         /* 查不到就再等一会儿 */
@@ -561,7 +569,7 @@ export function apply(ctx: HostContext): void {
   async function learnAndSend(ev: any, q: string, hit: VideoHit): Promise<void> {
     const title = String(hit.title ?? q);
     await learnFrom(ev, q, { bvid: hit.bvid, title, artist: hit.author ?? '' }, title,
-      '好，学这个：《' + title + '》，大概三分钟');
+      '好，学这个：《' + title + '》，大概几分钟，学完直接发群里');
   }
 
   /** bvid 和本地文件共用这一条路：开始学、等、发回来 */
@@ -580,7 +588,24 @@ export function apply(ctx: HostContext): void {
       await say(ev, '开始学歌失败：' + (err as Error).message);
       return;
     }
-    const done = await waitJob(svc, String(job.id), 20 * 60_000);
+    // 学一首要几分钟：到 30%/60%/85% 各报一次，长时间没变化就每 3 分钟说一声，别让人干等
+    const told = new Set<number>();
+    let lastTell = Date.now();
+    const tell = (text: string) => {
+      lastTell = Date.now();
+      void say(ev, text).catch(() => { /* 群里发失败就跳过 */ });
+    };
+    const done = await waitJob(svc, String(job.id), 20 * 60_000, (j: Job) => {
+      const pct = Math.round((j.progress ?? 0) * 100);
+      const step = j.label || '在忙';
+      const hit = [30, 60, 85].find((n) => pct >= n && !told.has(n));
+      if (hit !== undefined) {
+        told.add(hit);
+        tell('还在学《' + label + '》：' + step + '（' + pct + '%）');
+        return;
+      }
+      if (Date.now() - lastTell > 3 * 60_000) tell('还在学《' + label + '》：' + step);
+    });
     if (!done) {
       lockFail(q);
       await say(ev, '学歌超时了，可能卡在某一步，去看一眼学歌设置');
