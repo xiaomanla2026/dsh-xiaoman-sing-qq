@@ -50,12 +50,35 @@
 
 ### 2. 装本插件
 
+**推荐：npm 版**（已经发到 npm，不用 clone）：
+
+在 DSH profile 的 `package.json` 里两处加上它：
+
+```json
+{
+  "dependencies": {
+    "dsh-xiaoman-sing-qq": "^0.1.6"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": ["dsh-xiaoman-sing-qq"]
+    }
+  }
+}
+```
+
+然后让 DSH 重新装依赖（或直接重启 DSH）。
+
+**想改代码：从源码装**：
+
 ```bash
 git clone https://github.com/xiaomanla2026/dsh-xiaoman-sing-qq.git D:/dsh-xiaoman-sing-qq
 cd D:/dsh-xiaoman-sing-qq
 npm install
 npm run build
 ```
+
+> 上面 `D:/dsh-xiaoman-sing-qq` 只是示例，换成你实际放插件的目录（没 D 盘就换 C: 或别的）。`link:` 里的路径必须和它对**字面完全一致**，否则插件装了不生效。
 
 然后在 DSH profile 的 `package.json` 里两处加上它：
 
