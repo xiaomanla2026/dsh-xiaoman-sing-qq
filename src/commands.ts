@@ -68,7 +68,16 @@ export function parseCommand(text: string, prefixes: string[]): string | null {
     if (next === body) break;
     body = next;
   }
-  if (!prefixes.some((p) => p && body.startsWith(p))) return null;
+  // 「张靓颖唱的 她」：没有点歌前缀，但意思就是点这首歌——歌手 + 唱的 + 歌名
+  const sang = /^(.{2,12}?)(?:唱的那首|唱的)\s*(.{1,30})$/.exec(body);
+  if (!prefixes.some((p) => p && body.startsWith(p))) {
+    if (!sang) return null;
+    const who = sang[1].trim();
+    const title = stripTail(sang[2]).replace(WRAP, '').trim();
+    // 「你唱的真好听」这类是评价不是点歌：主语是你/我/他/她，或者宾语是「真好听」这种
+    if (!title || /^(?:你|我|他|她|它|小满)/.test(who) || /^(?:真|好|太|很|不|得|挺|还)/.test(title)) return null;
+    return `${who}-${title}`;
+  }
   const raw = cleanName(body, prefixes);
   // 「想听你唱 晴天」：前缀后面还挂着「你唱」「小满唱的」这种话，再剥一层
   const name = raw.replace(/^(?:你|小满|你给我|你给|帮我|给我|替)?(?:唱|翻唱)(?:的|一首|一曲|一个|个)?\s*/, '');
