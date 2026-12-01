@@ -197,7 +197,7 @@ go-cqhttp 的 HTTP 上报那种。对方「上报地址」填 `http://<本插件
 | `prefixes` | `["唱","点歌","翻唱"]` | 命中任意一个就当成点歌 |
 | `allowGroups` | `[]` | 只在这些群响应；**空 = 一个群都不响应**（要填群号才会点歌） |
 | `allowPrivate` | `false` | 私聊也能点（默认关） |
-| `sendAs` | `auto` | `auto` 长的切段发语音、短的直接发语音；`record` 一律发语音；`file` 一律发文件 |
+| `sendAs` | `auto` | `auto` 长的切段发语音、短的直接发语音；`record` 一律发语音；`file` 一律发文件。**语音条会被 QQ 再编码一遍（码率低、有一点底噪），要原音质选 `file`**；设置页「发出去的方式」也能直接选 |
 | `maxRecordSec` | `50` | 每段语音最长多少秒（QQ 语音上限约 60 秒，超了会变成文件下载） |
 | `splitRecord` | `true` | 超过 `maxRecordSec` 时切成几段语音发 |
 | `maxParts` | `12` | 最多切几段；要切更多段就直接发整首文件 |

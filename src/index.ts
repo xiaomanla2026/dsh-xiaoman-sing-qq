@@ -846,7 +846,7 @@ export function apply(ctx: HostContext): void {
     });
     const view = () => {
       const s = load();
-      return { allowGroups: s.allowGroups, allowPrivate: s.allowPrivate };
+      return { allowGroups: s.allowGroups, allowPrivate: s.allowPrivate, sendAs: s.sendAs };
     };
     // 宿主 0.2.3 起有 requestRejection / admit：拿不到就拒绝，免得被别的网页写配置
     const denied = (req: Request): number | undefined => {
@@ -877,7 +877,10 @@ export function apply(ctx: HostContext): void {
           ? body.allowGroups.map((x: unknown) => String(x).trim()).filter((x: string) => /^\d{5,12}$/.test(x))
           : cur.allowGroups;
         const priv = typeof body.allowPrivate === 'boolean' ? body.allowPrivate : cur.allowPrivate;
-        save(normalize({ ...cur, allowGroups: groups, allowPrivate: priv }));
+        const sendAs = body.sendAs === 'record' || body.sendAs === 'file' || body.sendAs === 'auto'
+          ? body.sendAs
+          : cur.sendAs;
+        save(normalize({ ...cur, allowGroups: groups, allowPrivate: priv, sendAs }));
         return json({ ok: true, settings: view() });
       },
     });

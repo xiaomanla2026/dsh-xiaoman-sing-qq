@@ -77,6 +77,7 @@ async function api(method: 'GET' | 'POST', body?: unknown): Promise<any> {
 function Panel() {
   const [groups, setGroups] = useState<string[]>([]);
   const [priv, setPriv] = useState(false);
+  const [sendAs, setSendAs] = useState<'auto' | 'record' | 'file'>('auto');
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState('');
@@ -88,6 +89,7 @@ function Panel() {
         const d = await api('GET');
         setGroups(Array.isArray(d.allowGroups) ? d.allowGroups : []);
         setPriv(!!d.allowPrivate);
+        setSendAs(d.sendAs === 'record' || d.sendAs === 'file' ? d.sendAs : 'auto');
       } catch {
         setBad(true);
         setNote('读不到设置（插件没加载？）');
@@ -124,9 +126,10 @@ function Panel() {
     setBad(false);
     setNote('');
     try {
-      const d = await api('POST', { allowGroups: groups, allowPrivate: priv });
+      const d = await api('POST', { allowGroups: groups, allowPrivate: priv, sendAs });
       setGroups(Array.isArray(d?.settings?.allowGroups) ? d.settings.allowGroups : groups);
       setPriv(!!d?.settings?.allowPrivate);
+      if (d?.settings?.sendAs) setSendAs(d.settings.sendAs);
       setNote('已保存。重启 DSH 后生效。');
     } catch {
       setBad(true);
@@ -179,6 +182,25 @@ function Panel() {
         <label className="qq-switch">
           <input type="checkbox" checked={priv} onChange={(e) => setPriv(e.target.checked)} />
           <span>{priv ? '开着：私聊可以点歌' : '关着：只有上面那些群能点'}</span>
+        </label>
+      </div>
+
+      <div className="qq-card">
+        <h3>发出去的方式</h3>
+        <p className="qq-hint">
+          语音条方便，但 QQ 会把语音再压一遍（码率很低，会有一点点底噪）；文件是原 mp3，音质好，群里点开听。
+        </p>
+        <label className="qq-switch">
+          <input type="radio" name="send-as" checked={sendAs === 'auto'} onChange={() => setSendAs('auto')} />
+          <span>自动（默认）：长歌切语音条，短歌直接语音</span>
+        </label>
+        <label className="qq-switch">
+          <input type="radio" name="send-as" checked={sendAs === 'record'} onChange={() => setSendAs('record')} />
+          <span>只要语音条：点一下就连播，音质有压缩</span>
+        </label>
+        <label className="qq-switch">
+          <input type="radio" name="send-as" checked={sendAs === 'file'} onChange={() => setSendAs('file')} />
+          <span>只发文件：原 mp3，音质好，要下载或点开</span>
         </label>
       </div>
 
