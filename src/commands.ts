@@ -59,9 +59,19 @@ export function cleanName(raw: string, prefixes: string[]): string {
 export function parseCommand(text: string, prefixes: string[]): string | null {
   const t = text.replace(/\u3000/g, ' ').trim();
   if (!t) return null;
-  const body = t.startsWith('/') ? t.slice(1).trim() : t;
+  let body = t.startsWith('/') ? t.slice(1).trim() : t;
+  // 「那点一首 X」「那就唱 X」「再唱一个 X」：开头的口语词不剥就认不出点歌。
+  // 只剥引导词、后面必须紧跟点歌动词，避免吃掉《那女孩对我说》这类歌名。
+  const LEAD_CHAT = /^(?:那|就|再|嗯|呃|好|行)\s*(?=(?:(?:那|就|再|嗯|呃|好|行)\s*)*(?:点|唱|来|要|想|给我|帮我|翻唱|听|一首|一曲))/;
+  for (let i = 0; i < 2 && !prefixes.some((p) => p && body.startsWith(p)); i++) {
+    const next = body.replace(LEAD_CHAT, '');
+    if (next === body) break;
+    body = next;
+  }
   if (!prefixes.some((p) => p && body.startsWith(p))) return null;
-  const name = cleanName(body, prefixes);
+  const raw = cleanName(body, prefixes);
+  // 「想听你唱 晴天」：前缀后面还挂着「你唱」「小满唱的」这种话，再剥一层
+  const name = raw.replace(/^(?:你|小满|你给我|你给|帮我|给我|替)?(?:唱|翻唱)(?:的|一首|一曲|一个|个)?\s*/, '');
   // 「唱歌真好听」「唱歌好好听」这类闲聊别当点歌：前缀「唱」后面直接跟「歌」的，是动词不是歌名
   if (body.startsWith('唱') && name.startsWith('歌')) return null;
   // 歌名不像话的开头：「唱得真好」「你唱这首歌」这类是聊天
