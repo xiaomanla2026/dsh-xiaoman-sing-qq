@@ -5,6 +5,7 @@
 import { createTransport, HostTransport, type Transport } from './transport';
 import { dataDir, load, normalize, save, type QqSettings } from './config';
 import { plainText, parseCommand, naturalSong, wantsSong } from './commands';
+import { splitFromCue } from './cue';
 import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -545,8 +546,11 @@ export function apply(ctx: HostContext): void {
     // 2) 本地无损库 / 成品优先：音质比 B 站好，也省一次搜
     const local = localAudio(cfg.localDirs, q);
     if (local) {
-      await learnFrom(ev, q, { file: local, title: q }, q + '（本地音源）',
-        '本地有音源：' + basename(local) + '，用它学');
+      // 整轨 FLAC + 同名 cue：切出目标曲目，别把整张当一首歌学
+      const split = splitFromCue(local, q, cfg.ffmpegPath, join(dataDir, 'split'));
+      const file = split?.path ?? local;
+      await learnFrom(ev, q, { file, title: q }, q + '（本地音源）',
+        '本地有音源：' + (split ? split.title + '.flac（从整轨里切的）' : basename(file)) + '，用它学');
       return;
     }
     let hits: VideoHit[] | null;
