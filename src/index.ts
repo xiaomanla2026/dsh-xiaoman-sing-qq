@@ -677,7 +677,7 @@ export function apply(ctx: HostContext): void {
     const user = String(ev.user_id ?? '');
     if (!user || user === '0') return;
     if (group) {
-      if (cfg.allowGroups.length && !cfg.allowGroups.includes(group)) return;
+      if (!cfg.allowGroups.includes(group)) return;
     } else if (!cfg.allowPrivate) {
       return;
     }

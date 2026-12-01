@@ -114,8 +114,8 @@ New-Item -ItemType Junction `
   "listenPort": 12554,
   "apiUrl": "http://127.0.0.1:3000",
   "prefixes": ["唱", "点歌", "翻唱"],
-  "allowGroups": [],
-  "allowPrivate": true,
+  "allowGroups": ["你的群号"],
+  "allowPrivate": false,
   "sendAs": "auto",
   "maxRecordSec": 50,
   "splitRecord": true,
@@ -154,7 +154,7 @@ New-Item -ItemType Junction `
 | 现象 | 原因 | 怎么办 |
 | --- | --- | --- |
 | 点歌毫无反应 | `enable` 为 false，或前缀没命中 | 检查 settings.json；前缀要出现在句首 |
-| 私聊能用、群里不能用 | 那个群不在 `allowGroups` 里（非空时白名单生效） | 加群号，或把 `allowGroups` 清空 |
+| 群里点歌没反应 | `allowGroups` 还是空的（默认拒绝所有群） | 把群号填进 `allowGroups` |
 | 回「唱歌插件没在跑」 | 主插件没加载或服务没起来 | 先确认侧栏「小满的歌」能用，再重启 DSH |
 | 一直不回 | WebSocket 没连上 | `netstat` 看 12551；查 token 是否一致 |
 | 回「学歌失败了」 | 搜不到这首歌，或分离/换声报错 | 换个更准确的歌名；去看主插件 jobs 与日志 |

@@ -59,7 +59,7 @@ export const DEFAULTS: QqSettings = {
   apiUrl: 'http://127.0.0.1:3000',
   prefixes: ['唱', '点歌', '翻唱'],
   allowGroups: [],
-  allowPrivate: true,
+  allowPrivate: false,
   sendAs: 'auto',
   maxRecordSec: 50,
   splitRecord: true,

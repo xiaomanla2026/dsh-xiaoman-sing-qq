@@ -147,6 +147,8 @@ go-cqhttp 的 HTTP 上报那种。对方「上报地址」填 `http://<本插件
 
 `~/.dsh/dsh-xiaoman-sing-qq/settings.json`：
 
+> **默认不响应任何人**：`allowGroups` 为空时一个群都不接，`allowPrivate: false` 时私聊也不接。想让它点歌，把群号填进 `allowGroups`；私聊要点就把 `allowPrivate` 改 `true`。
+
 ```json
 {
   "enable": true,
@@ -157,8 +159,8 @@ go-cqhttp 的 HTTP 上报那种。对方「上报地址」填 `http://<本插件
   "listenPort": 12554,
   "apiUrl": "http://127.0.0.1:3000",
   "prefixes": ["唱", "点歌", "翻唱"],
-  "allowGroups": [],
-  "allowPrivate": true,
+  "allowGroups": ["你的群号"],
+  "allowPrivate": false,
   "sendAs": "auto",
   "maxRecordSec": 50,
   "splitRecord": true,
@@ -190,8 +192,8 @@ go-cqhttp 的 HTTP 上报那种。对方「上报地址」填 `http://<本插件
 | `listenPort` | `12554` | 本插件监听的端口（那两种接法用得到） |
 | `apiUrl` | `http://127.0.0.1:3000` | mode=http 时回发消息调对方 API 的地址 |
 | `prefixes` | `["唱","点歌","翻唱"]` | 命中任意一个就当成点歌 |
-| `allowGroups` | `[]` | 只在这些群响应；空 = 所有群 |
-| `allowPrivate` | `true` | 私聊也能点 |
+| `allowGroups` | `[]` | 只在这些群响应；**空 = 一个群都不响应**（要填群号才会点歌） |
+| `allowPrivate` | `false` | 私聊也能点（默认关） |
 | `sendAs` | `auto` | `auto` 长的切段发语音、短的直接发语音；`record` 一律发语音；`file` 一律发文件 |
 | `maxRecordSec` | `50` | 每段语音最长多少秒（QQ 语音上限约 60 秒，超了会变成文件下载） |
 | `splitRecord` | `true` | 超过 `maxRecordSec` 时切成几段语音发 |
