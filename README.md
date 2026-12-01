@@ -145,6 +145,9 @@ go-cqhttp 的 HTTP 上报那种。对方「上报地址」填 `http://<本插件
 
 ### 4. 写设置
 
+不想手改也行：DSH 重启后侧栏会有「**点歌设置**」，勾群、开私聊、点保存，重启后生效。下面这是手改的路子。
+
+
 `~/.dsh/dsh-xiaoman-sing-qq/settings.json`：
 
 > **默认不响应任何人**：`allowGroups` 为空时一个群都不接，`allowPrivate: false` 时私聊也不接。想让它点歌，把群号填进 `allowGroups`；私聊要点就把 `allowPrivate` 改 `true`。

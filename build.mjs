@@ -1,4 +1,4 @@
-// 宿主端 → lib/index.js（Node ESM）。这个插件没有网页端，配置走插件设置。
+// 宿主端 → lib/index.js（Node ESM）；网页端 → lib/client.js（侧栏「点歌设置」，React 由网页外壳提供）。
 import { build } from 'esbuild';
 import { rm } from 'node:fs/promises';
 
@@ -12,4 +12,15 @@ await build({
   target: 'node22',
   sourcemap: true,
 });
-console.log('built lib/index.js');
+await build({
+  entryPoints: ['src/client.tsx'],
+  outfile: 'lib/client.js',
+  bundle: true,
+  platform: 'browser',
+  format: 'cjs',
+  target: 'es2022',
+  jsx: 'automatic',
+  external: ['react', 'react/jsx-runtime'],
+  minify: true,
+});
+console.log('built lib/index.js and lib/client.js');

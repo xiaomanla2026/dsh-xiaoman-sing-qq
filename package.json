@@ -1,13 +1,14 @@
 {
   "name": "dsh-xiaoman-sing-qq",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "在 QQ 里点歌：用 dsh-xiaoman-sing 在本机学唱，学完把成品发回群。走 OneBot 11（NapCat / Lagrange / go-cqhttp）。",
   "type": "module",
   "license": "MIT",
   "author": "xiaoman",
   "exports": {
     ".": "./lib/index.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./client": "./lib/client.js"
   },
   "main": "./lib/index.js",
   "files": [
@@ -28,6 +29,9 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
     }
   },
   "scripts": {
@@ -36,7 +40,9 @@
   },
   "devDependencies": {
     "@types/node": "24.10.1",
+    "@types/react": "^18.3.5",
     "esbuild": "0.28.2",
+    "react": "^18.3.1",
     "typescript": "6.0.3"
   },
   "engines": {

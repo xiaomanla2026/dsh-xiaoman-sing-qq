@@ -3,7 +3,7 @@
  * QQ 这一层只管搬运；分离、换声、修音全在 dsh-xiaoman-sing 里，两边靠进程内服务通信。
  */
 import { createTransport, HostTransport, type Transport } from './transport';
-import { dataDir, load, type QqSettings } from './config';
+import { dataDir, load, normalize, save, type QqSettings } from './config';
 import { plainText, parseCommand, naturalSong, wantsSong } from './commands';
 import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -830,6 +830,54 @@ export function apply(ctx: HostContext): void {
       ),
     });
   }, 'dsh-xiaoman-sing-qq: GET /status');
+
+  // 设置页（侧栏「点歌设置」）：只放 allowGroups / allowPrivate 这两个最常改的，
+  // 写盘后要重启 DSH 才生效。其它高级项（接法、冷却、切段）仍然手改 settings.json。
+  ctx.effect(() => {
+    const conn = ctx.connection as any;
+    if (!conn?.fetch) return () => {};
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+    });
+    const view = () => {
+      const s = load();
+      return { allowGroups: s.allowGroups, allowPrivate: s.allowPrivate };
+    };
+    // 宿主 0.2.3 起有 requestRejection / admit：拿不到就拒绝，免得被别的网页写配置
+    const denied = (req: Request): number | undefined => {
+      try {
+        const r = conn.requestRejection?.(req);
+        if (typeof r === 'number') return r;
+        if (typeof conn.admit === 'function') {
+          const a = conn.admit(req);
+          if (a && typeof a.rejection === 'number') return a.rejection;
+        }
+      } catch {
+        return 403;
+      }
+      return undefined;
+    };
+    return conn.fetch.register({
+      path: '/api/dsh-xiaoman-sing-qq/settings',
+      methods: ['GET', 'POST'],
+      requestBody: 'buffered',
+      fetch: async (request: Request) => {
+        const no = denied(request);
+        if (no) return json({ ok: false, error: 'unauthorized' }, no);
+        if (request.method === 'GET') return json(view());
+        let body: any = {};
+        try { body = await request.json(); } catch { /* 空 body 当没改 */ }
+        const cur = load();
+        const groups = Array.isArray(body.allowGroups)
+          ? body.allowGroups.map((x: unknown) => String(x).trim()).filter((x: string) => /^\d{5,12}$/.test(x))
+          : cur.allowGroups;
+        const priv = typeof body.allowPrivate === 'boolean' ? body.allowPrivate : cur.allowPrivate;
+        save(normalize({ ...cur, allowGroups: groups, allowPrivate: priv }));
+        return json({ ok: true, settings: view() });
+      },
+    });
+  }, 'dsh-xiaoman-sing-qq: GET/POST /settings');
 
   log('加载好了，QQ 通道 mode=' + cfg.mode + ' → ' + (cfg.mode === 'ws-server' ? 'ws://' + cfg.listenHost + ':' + cfg.listenPort + '/' : cfg.mode === 'http' ? 'http://' + cfg.listenHost + ':' + cfg.listenPort + '/' : cfg.wsUrl));
 }
