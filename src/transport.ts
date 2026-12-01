@@ -310,6 +310,10 @@ export class WsServer extends Base {
 
   start(): void {
     if (this.server) return;
+    if (!this.token) {
+      this.log('ws-server 没配 access_token，拒绝监听（谁都能连进来伪造消息）。在「QQ 通道」里填一个访问口令再来');
+      return;
+    }
     this.stopped = false;
     const srv = createServer((_req, res) => {
       res.writeHead(426, { 'content-type': 'text/plain; charset=utf-8' });
@@ -497,10 +501,23 @@ export class HttpReport extends Base {
     }
   }
 
+  /** 入站事件验签：只认 Bearer / Token 头或 ?access_token=，没配 token 一律拒收 */
+  private authOk(req: IncomingMessage): boolean {
+    if (!this.token) return false;
+    const h = String(req.headers['authorization'] ?? '');
+    if (h === 'Bearer ' + this.token || h === 'Token ' + this.token) return true;
+    try { return new URL(req.url ?? '/', 'http://placeholder').searchParams.get('access_token') === this.token } catch { return false }
+  }
+
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     if (req.method !== 'POST') {
       res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
       res.end('ok');
+      return;
+    }
+    if (!this.authOk(req)) {
+      res.writeHead(401, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('unauthorized');
       return;
     }
     const chunks: Buffer[] = [];
