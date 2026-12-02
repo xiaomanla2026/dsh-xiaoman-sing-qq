@@ -56,6 +56,18 @@ export function cleanName(raw: string, prefixes: string[]): string {
  * 从一句话里认出想听什么歌；不是点歌就返回 null。
  * 必须以前缀开头，避免把「唱歌好好听」这种闲聊当成点歌。
  */
+/** 「放 02 逆光」「放一首 02 逆光」= 放歌库里已经下载过的原曲；不是这种说法就 null */
+export function parsePlay(text: string): string | null {
+  const t = text.replace(/\u3000/g, ' ').trim();
+  const body = t.startsWith('/') ? t.slice(1).trim() : t;
+  const m =
+    /^放\s+(?:一首\s+|一个\s+)?(.{1,40})$/.exec(body) ??
+    /^放(?:一首|一个)\s*(.{1,40})$/.exec(body);
+  if (!m) return null;
+  const name = stripTail(m[1]).replace(WRAP, '').trim();
+  return name || null;
+}
+
 export function parseCommand(text: string, prefixes: string[]): string | null {
   const t = text.replace(/\u3000/g, ' ').trim();
   if (!t) return null;

@@ -4,7 +4,7 @@
  */
 import { createTransport, HostTransport, type Transport } from './transport';
 import { dataDir, load, normalize, save, type QqSettings } from './config';
-import { plainText, parseCommand, naturalSong, wantsSong } from './commands';
+import { plainText, parseCommand, parsePlay, naturalSong, wantsSong } from './commands';
 import { splitFromCue } from './cue';
 import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -39,6 +39,7 @@ interface SingService {
   jobs(): Promise<{ jobs: Job[]; missing: string | null }>;
   songs(): Promise<SongSummary[]>;
   songFile(id: string): Promise<string | null>;
+  originalFile(id: string): Promise<string | null>;
 }
 
 interface Route {
@@ -727,6 +728,34 @@ export function apply(ctx: HostContext): void {
       pending.delete(chat);
     }
 
+    // 「放 X」= 只放歌库里已经下载过的原曲：不学、不搜，没有就直说
+    const playName = parsePlay(text);
+    if (playName) {
+      const svc = sing();
+      if (!svc) {
+        await say(ev, guideInstall());
+        return;
+      }
+      const list = await svc.songs().catch(() => [] as SongSummary[]);
+      const want = flat(playName);
+      const hit = list
+        .filter((x) => x.kind === 'original')
+        .find((x) => {
+          const t = flat(x.title);
+          return !!t && !!want && (t === want || (t.length >= 3 && want.includes(t)) || (want.length >= 3 && t.includes(want)));
+        });
+      if (!hit) {
+        await say(ev, '歌库里没有《' + playName + '》的原曲。想听的话点一首「唱 ' + playName + '」，我学完唱给你。');
+        return;
+      }
+      const file = await svc.originalFile(String(hit.id)).catch(() => null);
+      if (!file) {
+        await say(ev, '《' + hit.title + '》的原曲文件不见了，再加一次吧');
+        return;
+      }
+      await sendFile(ev, file, hit.title);
+      return;
+    }
     const q = parseCommand(text, cfg.prefixes) ?? naturalSong(text);
     if (!q) {
       // 想听歌但没说出歌名：给一句引导，别让聊天插件回「QQ 不能唱」
