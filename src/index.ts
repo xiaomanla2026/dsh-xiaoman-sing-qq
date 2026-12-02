@@ -30,7 +30,7 @@ export const inject = ['connection'];
 
 interface VideoHit { bvid?: string; title?: string; author?: string; duration?: number }
 interface Job { id: string; title: string; state: string; reason?: string; progress?: number; label?: string }
-interface SongSummary { id: string; title: string; durationSec: number; kind?: 'cover' | 'original' }
+interface SongSummary { id: string; title: string; artist?: string; who?: string; durationSec: number; kind?: 'cover' | 'original' }
 
 interface SingService {
   ready?: Promise<void>;
@@ -536,7 +536,8 @@ export function apply(ctx: HostContext): void {
     if (known) {
       const file = await svc.songFile(String(known.id)).catch(() => null);
       if (file) {
-        await say(ev, '这首我会，直接唱《' + known.title + '》');
+        const ver = known.artist ? '（' + known.artist + '版）' : '';
+        await say(ev, '这首我会' + ver + '，直接唱《' + known.title + '》');
         await sendSong(ev, file, String(known.id), Number(known.durationSec ?? 0), known.title);
         cooling.set(q, Date.now());
         failCool.delete(q);

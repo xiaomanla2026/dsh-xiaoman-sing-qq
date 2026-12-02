@@ -164,7 +164,7 @@ function Panel() {
         <div className="qq-row">
           <input
             className="qq-input"
-            placeholder="群号，例如 4855769999"
+            placeholder="群号，例如 123456789"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
