@@ -217,6 +217,10 @@ go-cqhttp 的 HTTP 上报那种。对方「上报地址」填 `http://<本插件
 - 不支持合唱、不支持指定音源（想换音源就在群里说歌名，主插件按默认顺序找）。
 - 同一群并发会被挡：正在学一首时再点会回「还有一首在学」。
 
+## 🐞 遇到问题
+
+到 [GitHub Issues](https://github.com/xiaomanla2026/dsh-xiaoman-sing-qq/issues) 提，写清主插件版本（`npm view dsh-xiaoman-sing version`）和报错原文。
+
 ## 许可
 
 MIT。主插件 fork 自 [luckui/dsh-singinglab](https://github.com/luckui/dsh-singinglab)。
