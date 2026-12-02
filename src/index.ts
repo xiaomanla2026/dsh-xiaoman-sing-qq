@@ -30,7 +30,7 @@ export const inject = ['connection'];
 
 interface VideoHit { bvid?: string; title?: string; author?: string; duration?: number }
 interface Job { id: string; title: string; state: string; reason?: string; progress?: number; label?: string }
-interface SongSummary { id: string; title: string; durationSec: number }
+interface SongSummary { id: string; title: string; durationSec: number; kind?: 'cover' | 'original' }
 
 interface SingService {
   ready?: Promise<void>;
@@ -527,7 +527,7 @@ export function apply(ctx: HostContext): void {
     }
     // 1) 已经会唱的直接放，不用再学一遍
     const want = flat(q);
-    const known = (await svc.songs().catch(() => [] as SongSummary[])).find((s) => {
+    const known = (await svc.songs().catch(() => [] as SongSummary[])).filter((s) => s.kind !== 'original').find((s) => {
       const t = flat(s.title);
       // 「雨」不能命中「雨爱」：包含关系只在两边都够长时才认
       return !!t && !!want && (t === want || (t.length >= 3 && want.includes(t)) || (want.length >= 3 && t.includes(want)));
