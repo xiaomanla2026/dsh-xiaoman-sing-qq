@@ -352,7 +352,8 @@ export class WsServer extends Base {
   }
 
   private authOk(req: IncomingMessage): boolean {
-    if (!this.token) return true;
+    // fail closed：没配 token 就一律拒绝（纵深防御，start() 里也已经拒绝监听）
+    if (!this.token) return false;
     const h = String(req.headers['authorization'] ?? '');
     if (h === 'Bearer ' + this.token || h === 'Token ' + this.token) return true;
     try {
